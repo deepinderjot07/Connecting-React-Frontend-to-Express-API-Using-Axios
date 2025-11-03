@@ -1,0 +1,136 @@
+// server.js
+const express = require("express");
+const cors = require("cors");
+
+const app = express();
+const PORT = 5000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Dummy in-memory data
+let products = [
+  { id: 1, name: "T-Shirt", price: 500 },
+  { id: 2, name: "Jeans", price: 1200 },
+  { id: 3, name: "Shoes", price: 2000 },
+];
+
+// GET all products
+app.get("/api/products", (req, res) => {
+  res.json(products);
+});
+
+// POST new product
+app.post("/api/products", (req, res) => {
+  const newProduct = { id: Date.now(), ...req.body };
+  products.push(newProduct);
+  res.status(201).json(newProduct);
+});
+
+// DELETE product
+app.delete("/api/products/:id", (req, res) => {
+  const { id } = req.params;
+  products = products.filter((p) => p.id !== parseInt(id));
+  res.json({ message: "Product deleted successfully" });
+});
+
+// Start Server
+app.listen(PORT, () => {
+  console.log(`✅ Server running on http://localhost:${PORT}`);
+});
+npm install axios
+// api.js
+import axios from "axios";
+
+export default axios.create({
+  baseURL: "http://localhost:5000/api",
+});
+// App.js
+import React, { useEffect, useState } from "react";
+import api from "./api";
+
+const App = () => {
+  const [products, setProducts] = useState([]);
+  const [newItem, setNewItem] = useState({ name: "", price: "" });
+
+  // Fetch products from backend
+  const fetchProducts = async () => {
+    try {
+      const res = await api.get("/products");
+      setProducts(res.data);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+    }
+  };
+
+  // Add product
+  const addProduct = async () => {
+    if (!newItem.name || !newItem.price) return alert("Enter all fields");
+    try {
+      await api.post("/products", newItem);
+      setNewItem({ name: "", price: "" });
+      fetchProducts();
+    } catch (error) {
+      console.error("Error adding product:", error);
+    }
+  };
+
+  // Delete product
+  const deleteProduct = async (id) => {
+    try {
+      await api.delete(`/products/${id}`);
+      fetchProducts();
+    } catch (error) {
+      console.error("Error deleting product:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  return (
+    <div style={{ padding: "30px" }}>
+      <h1>🛒 React + Express + Axios Demo</h1>
+
+      <div style={{ marginBottom: "20px" }}>
+        <input
+          type="text"
+          placeholder="Product name"
+          value={newItem.name}
+          onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+        />
+        <input
+          type="number"
+          placeholder="Price"
+          value={newItem.price}
+          onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
+        />
+        <button onClick={addProduct}>Add Product</button>
+      </div>
+
+      <h3>Available Products</h3>
+      {products.length === 0 ? (
+        <p>No products found.</p>
+      ) : (
+        products.map((p) => (
+          <div
+            key={p.id}
+            style={{
+              border: "1px solid #ccc",
+              margin: "10px 0",
+              padding: "10px",
+            }}
+          >
+            <h4>{p.name}</h4>
+            <p>₹{p.price}</p>
+            <button onClick={() => deleteProduct(p.id)}>Delete</button>
+          </div>
+        ))
+      )}
+    </div>
+  );
+};
+
+export default App;
